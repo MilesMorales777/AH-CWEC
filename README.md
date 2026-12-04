@@ -21,7 +21,6 @@ The framework aims to mitigate redundancy-induced repeated reinforcement without
 
 - CODE/: MATLAB source code and experimental scripts.
 - DATASET/: Benchmark datasets used in the experiments.
-- RESULTS/: Experimental results, statistical analyses, and publication figures.
 
 ## 3. Requirements
 
