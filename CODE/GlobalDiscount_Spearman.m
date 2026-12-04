@@ -1,52 +1,113 @@
-%% ================== GlobalDiscount_Spearman 算法 ==================
+%% ================== GlobalDiscount_Spearman ==================
 function [fused_BPA, alpha_S, discounted_BPA] = GlobalDiscount_Spearman(data, BPA_matrix)
-% GLOBALDISCOUNT_SPEARMAN 复现基于 Spearman 秩相关系数的相依证据融合算法
-% 支持智能重载: 若 data 为 1xM 向量，则视为已计算好的 alpha_S 以加速循环。
-    
+% GLOBALDISCOUNT_SPEARMAN
+% MATLAB implementation of a global evidence discounting method
+% based on Spearman rank correlation for dependent evidence fusion.
+%
+% This function supports two input modes to improve computational
+% efficiency during repeated evidence fusion:
+%   1. Raw feature data for estimating Spearman rank correlation
+%      coefficients.
+%   2. A precomputed discounting coefficient vector of size 1-by-M.
+%
+% Inputs:
+%   data: Training feature matrix or a precomputed row vector
+%         of discounting coefficients.
+%
+%   BPA_matrix: M-by-nF matrix containing M evidence sources,
+%               where each row represents an individual BPA.
+%
+% Outputs:
+%   fused_BPA: Final fused basic probability assignment.
+%   alpha_S: Discounting coefficients of the evidence sources.
+%   discounted_BPA: Matrix containing the discounted BPAs.
+
     [M, nF] = size(BPA_matrix);
-    
-    % 1. 智能判断：是传入原始数据计算相关系数，还是直接传入已算好的 alpha_S
+
+    % ================== 1. Calculate Discounting Coefficients ==================
+
+    % Determine whether the input contains raw feature data
+    % or precomputed discounting coefficients
     if size(data, 1) == 1 && size(data, 2) == M
+
+        % Directly reuse the precomputed discounting coefficients
+        % to avoid repeated correlation estimation
         alpha_S = data; 
+
     else
-        % 依据论文计算 Spearman 秩相关系数
-        % 使用 MATLAB 内置的 corr 函数计算 Spearman 相关系数矩阵
+
+        % Calculate the Spearman rank correlation matrix
+        % using MATLAB's built-in correlation function
         R_spearman = corr(data, 'type', 'Spearman');
-        
-        % 计算相依度 (依赖度)，取相关系数的绝对值
-        % 依据论文: d_{sx,sy} = |r_{sx,sy}|
+
+        % Construct the nonnegative dependence matrix.
+        % Absolute correlation coefficients are used to account
+        % for both positive and negative monotonic associations.
+        %
+        % According to the reference paper:
+        %
+        %   d_{sx,sy} = |r_{sx,sy}|
         D = abs(R_spearman);
-        
-        % 计算每个证据的总相依度
-        % 依据论文 Eq. (12): T_{Si} = sum(d_{Si,Sk})
+
+        % Calculate the total dependence score of each evidence source
+        % according to Eq. (12) of the reference paper:
+        %
+        %   T_{Si} = sum(d_{Si,Sk})
         T_S = sum(D, 1); 
-        
-        % 计算折扣系数
-        % 依据论文 Eq. (13): alpha_{Si} = 1 / T_{Si}
+
+        % Calculate the corresponding discounting coefficients
+        % according to Eq. (13) of the reference paper:
+        %
+        %   alpha_{Si} = 1 / T_{Si}
         alpha_S = 1 ./ T_S; 
     end
 
-    % 2. 依据公式(4) 对 BPA 进行全局打折
+    % ================== 2. Global Evidence Discounting ==================
+
+    % Apply the evidence discounting mechanism according to Eq. (4)
+    % of the reference paper
     discounted_BPA = zeros(M, nF);
+
     for i = 1:M
+
+        % Retrieve the discounting coefficient of the current source
         alpha = alpha_S(i);
+
+        % Retrieve the original BPA of the current evidence source
         m_original = BPA_matrix(i, :);
-        
-        % 对于明确的命题 A
+
+        % Discount the masses assigned to all nonempty proper subsets
+        % of the frame of discernment:
+        %
+        %   m_discounted(A) = alpha * m_original(A)
         discounted_BPA(i, 1:nF-1) = alpha .* m_original(1:nF-1);
-        
-        % 对于未辨识框架 U (位于第 nF 列)
+
+        % Transfer the discounted belief mass to the full frame
+        % of discernment, which corresponds to the last column:
+        %
+        %   m_discounted(Theta) = 1 - alpha + alpha * m_original(Theta)
         discounted_BPA(i, nF) = 1 - alpha + alpha * m_original(nF);
     end
-    
-    % 3. 序列化融合 (完美接入你的 DS_matrix_combination)
-    % 根据幂集尺寸 nF 反推辨识框架大小 FOD (即类别数 K)
-    % 因为 nF = 2^K - 1，所以 K = log2(nF + 1)
+
+    % ================== 3. Sequential Evidence Combination ==================
+
+    % Determine the cardinality of the frame of discernment (FOD)
+    % from the number of nonempty subsets.
+    %
+    % Since nF = 2^K - 1, the frame cardinality is calculated as:
+    %
+    %   K = log2(nF + 1)
     FOD = round(log2(nF + 1)); 
-    
+
+    % Initialize the fused BPA using the first discounted evidence source
     fused_BPA = discounted_BPA(1, :);
+
+    % Sequentially combine all remaining discounted evidence sources
+    % using Dempster's combination rule
     for i = 2:M
-        % 调用你提供的 DS_matrix_combination 函数
-        fused_BPA = DS_matrix_combination(FOD, fused_BPA, discounted_BPA(i, :));
+
+        % Call the external matrix-based Dempster combination function
+        fused_BPA = DS_matrix_combination( ...
+            FOD, fused_BPA, discounted_BPA(i, :));
     end
 end

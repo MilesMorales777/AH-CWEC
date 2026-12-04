@@ -1,81 +1,197 @@
-%% ================== Combination_DistinctEvidence_Smets 算法 ==================
+%% ================== Combination_DistinctEvidence_Smets ==================
 function m_AB = Combination_DistinctEvidence_Smets(mA, mB, m0)
-% COMBINATION_DISTINCTEVIDENCE_SMETS 严格复现 Smets (1992) 的关联证据融合算法
-% 论文来源: The Concept of Distinct Evidence
-% 
-% 输入参数:
-%   mA, mB : 长度为 2^K 的 BBA 向量（包含空集）。索引 1 对应空集 \emptyset，索引 end 对应全集 \Omega。
-%   m0     : 长度为 2^K 的共享源 BBA 向量。它代表了 mA 和 mB 之间的关联性。
-%            如果不提供 m0，则默认它们是完全独立的（m0 为 Vacuous belief function）。
+% COMBINATION_DISTINCTEVIDENCE_SMETS
+% MATLAB implementation of the evidence combination method based on
+% the concept of distinct evidence introduced by Smets (1992).
 %
-% 输出参数:
-%   m_AB   : 剥离了共享冗余信息后，融合得到的新 BBA 向量。
+% Reference:
+%   Smets, P. (1992). The Concept of Distinct Evidence.
+%
+% Inputs:
+%   mA, mB: Basic belief assignment (BBA) vectors of length 2^K,
+%           including the empty set.
+%           The first index corresponds to the empty set,
+%           and the last index corresponds to the full frame of
+%           discernment.
+%
+%   m0:     Shared-source BBA vector of length 2^K, representing
+%           the common information underlying mA and mB.
+%           If omitted or empty, m0 defaults to a vacuous belief
+%           assignment, corresponding to the absence of explicitly
+%           modeled shared information.
+%
+% Output:
+%   m_AB:   Combined BBA obtained by removing the duplicated
+%           contribution of the shared evidence source.
+%
+% Note:
+%   The combination is performed in the commonality domain.
+%   The resulting BBA remains unnormalized in accordance with
+%   the Transferable Belief Model (TBM).
+%
+%   All BBA vectors are assumed to follow binary power-set ordering.
 
-    % 检查输入长度，确保包含空集 (长度必须是 2 的整数次幂)
+    % Validate the input length and ensure that the representation
+    % includes the empty set.
+    % The vector length must be an integer power of two.
     nF = length(mA);
-    K = round(log2(nF)); 
+    K = round(log2(nF));
+
     if 2^K ~= nF
-        error('根据 TBM 开放世界假设，输入的 BBA 向量长度必须是 2^K (包含空集)。');
+        error('The input BBA vectors must have length 2^K, including the empty set.');
     end
-    
-    % 如果未提供共享源 m0，则默认证据完全独立 (Distinct Evidence)
-    % 依据论文，独立的定义是 m0 为空信度函数 (Vacuous belief function)
+
+    % If the shared-source BBA m0 is not provided, use a vacuous
+    % belief assignment to represent the absence of shared information.
     if nargin < 3 || isempty(m0)
         m0 = zeros(1, nF);
-        m0(end) = 1; % 只有全集 \Omega 的信度为 1
+
+        % Assign the entire belief mass to the full frame of discernment
+        m0(end) = 1;
     end
-    
-    % 1. 利用快速莫比乌斯变换将 BBA 转换为 Commonality Function (q 函数)
-    % 依据论文 D = Q * \Lambda * Q^-1 的思想，q 函数对应对角矩阵 \Lambda 的元素
+
+    % ================== 1. Commonality Function Transformation ==================
+
+    % Convert the BBAs into commonality functions using
+    % the fast Mobius superset summation transform.
+    %
+    % Following the matrix decomposition D = Q * Lambda * Q^(-1),
+    % the commonality values correspond to the diagonal elements
+    % of Lambda.
     qA = BBA_to_Commonality(mA, K);
     qB = BBA_to_Commonality(mB, K);
     q0 = BBA_to_Commonality(m0, K);
-    
-    % 2. 在 Commonality 空间中进行关联剥离与融合
-    % 依据论文推导: q_AB(A) = (q_A(A) * q_B(A)) / q_0(A)
+
+    % ================== 2. Shared Information Removal and Combination ==================
+
+    % Perform shared information removal and evidence combination
+    % in the commonality domain according to:
+    %
+    %   q_AB(A) = q_A(A) * q_B(A) / q_0(A)
+    %
+    % Dividing by the commonality function of the shared source
+    % removes its duplicated contribution to the combined evidence.
     q_AB = zeros(1, nF);
+
     for i = 1:nF
         if q0(i) < 1e-12
-            % 为防止浮点误差导致除以 0。当 q0(i) 为 0 时，说明共享源绝对不支持该超集
-            q_AB(i) = 0; 
+
+            % Numerical safeguard against division by zero
+            % or an excessively small commonality value.
+            %
+            % When the shared-source commonality is below the
+            % prescribed threshold, set the corresponding combined
+            % commonality value to zero.
+            q_AB(i) = 0;
         else
+
+            % Combine the commonality values while removing
+            % the duplicated contribution of the shared source
             q_AB(i) = (qA(i) * qB(i)) / q0(i);
         end
     end
-    
-    % 3. 利用逆快速莫比乌斯变换将融合后的 q 函数还原为 BBA (m 函数)
+
+    % ================== 3. Reconstruction of the Combined BBA ==================
+
+    % Recover the combined mass function from its commonality
+    % representation using the inverse fast Mobius transform
     m_AB = Commonality_to_BBA(q_AB, K);
-    
-    % 遵循论文的 Open World Assumption (OWA)，在此处绝对不进行 D-S 冲突归一化 (1-K) 操作
-    % m_AB(1) 即为 m(\emptyset)，代表系统中的未知冲突或开放世界中的未知目标
+
+    % In accordance with the Transferable Belief Model (TBM),
+    % no Dempster-style conflict normalization is performed.
+    %
+    % The first component, m_AB(1), represents the belief mass
+    % assigned to the empty set, which retains the conflict mass
+    % within the unnormalized belief structure.
 end
 
-%% ================== 辅助函数：快速莫比乌斯正变换 (FMT) ==================
+
+%% ================== Helper: Fast Mobius Superset Summation Transform ==================
 function q = BBA_to_Commonality(m, K)
-    % 计算 Commonality Function: q(A) = sum_{B \supseteq A} m(B)
+% BBA_TO_COMMONALITY
+% Convert a basic belief assignment into its corresponding
+% commonality function using the fast superset summation transform.
+%
+% Definition:
+%   q(A) = sum_{B superset of A} m(B)
+%
+% Inputs:
+%   m: Basic belief assignment vector defined over the complete
+%      power set, including the empty set.
+%
+%   K: Cardinality of the frame of discernment.
+%
+% Output:
+%   q: Commonality function vector.
+
+    % Determine the number of subsets in the power set
     nF = length(m);
+
+    % Initialize the commonality vector
     q = m;
+
+    % Perform the fast superset summation transform
+    % along each binary dimension
     for i = 1:K
+
+        % Determine the step size for the current binary dimension
         step = 2^(i-1);
+
+        % Traverse the corresponding blocks of the power-set vector
         for j = 0:(2^i):nF-1
+
             for k = 1:step
-                % 将超集的质量累加到子集上 (二进制位上为 1 代表包含该元素)
+
+                % Accumulate the mass contributions of supersets
+                % into their corresponding subsets.
+                %
+                % A binary digit of one indicates the inclusion
+                % of the corresponding elementary hypothesis.
                 q(j + k) = q(j + k) + q(j + k + step);
             end
         end
     end
 end
 
-%% ================== 辅助函数：快速莫比乌斯逆变换 (IFMT) ==================
+
+%% ================== Helper: Inverse Fast Mobius Transform ==================
 function m = Commonality_to_BBA(q, K)
-    % 将 q 函数还原为 BBA: m(A) = sum_{B \supseteq A} (-1)^|B \ A| q(B)
+% COMMONALITY_TO_BBA
+% Reconstruct a basic belief assignment from its commonality
+% function using the inverse fast Mobius transform.
+%
+% Definition:
+%   m(A) = sum_{B superset of A} (-1)^|B \ A| * q(B)
+%
+% Inputs:
+%   q: Commonality function vector defined over the complete
+%      power set, including the empty set.
+%
+%   K: Cardinality of the frame of discernment.
+%
+% Output:
+%   m: Reconstructed basic belief assignment vector.
+
+    % Determine the number of subsets in the power set
     nF = length(q);
+
+    % Initialize the reconstructed mass vector
     m = q;
+
+    % Perform the inverse fast Mobius transform
+    % along each binary dimension
     for i = 1:K
+
+        % Determine the step size for the current binary dimension
         step = 2^(i-1);
+
+        % Traverse the corresponding blocks of the power-set vector
         for j = 0:(2^i):nF-1
+
             for k = 1:step
-                % 根据莫比乌斯反演定理减去超集的成分
+
+                % Subtract the contributions of the corresponding
+                % supersets according to Mobius inversion
                 m(j + k) = m(j + k) - m(j + k + step);
             end
         end
