@@ -24,10 +24,24 @@ independence among the resulting evidence sources.
 
 ## 2. Repository Structure
 
-- `CODE/`: MATLAB source code, supporting functions, comparison methods,
-  and experimental scripts.
-- `DATASET/`: Benchmark datasets used in the experiments.
-- `README.md`: Repository documentation and reproducibility instructions.
+- `CODE/`: MATLAB source code, core implementations,
+  comparison methods, and experimental scripts.
+  - `experiment1/`: Cluster-number sensitivity analysis
+    and comparison of search strategies.
+  - `experiment2/`: Ablation study and Soybean diagnostic analysis.
+  - `experiment3/`: Comparative classification experiments.
+  - `experiment4/`: High-dimensional scalability evaluation.
+  - `experiment5/`: Redundancy injection and feature corruption
+    robustness experiments.
+  - `experiment6/`: Controlled analysis of redundancy
+    and dependence structures.
+- `DATASET/`: The 13 benchmark datasets used in the experiments.
+- `README.md`: Repository documentation and reproducibility
+  instructions.
+
+Each experiment-specific directory contains the corresponding
+experimental scripts and supporting MATLAB functions to facilitate
+the reproduction of individual experiments.
 
 ## 3. Requirements
 
