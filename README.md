@@ -53,14 +53,14 @@ are provided in the `CODE` directory.
 
 | Script | Description |
 | --- | --- |
-| `experiment1.m` | Ablation study |
-| `experiment2.m` | Cluster-number sensitivity analysis |
-| `experiment2_soybean_diagnosis.m` | Diagnostic analysis of the Soybean dataset |
-| `experiment3.m` | Comparative classification experiments |
-| `experiment4.m` | High-dimensional evaluation |
-| `experiment5.1.m` | Redundancy injection robustness analysis |
-| `experiment5.2.m` | Feature corruption robustness analysis |
-| `experiment6.m` | Controlled dependence and redundancy analysis |
+| `experiment1.m` | Cluster-number sensitivity analysis and comparison of search strategies |
+| `experiment2.m` | Ablation study of feature weighting and association measures |
+| `experiment2_soybean_diagnosis.m` | Diagnostic analysis of Fisher- and MI-based weighting on the Soybean dataset |
+| `experiment3.m` | Comparative classification performance and statistical significance analysis |
+| `experiment4.m` | High-dimensional scalability and computational performance evaluation |
+| `experiment5.1.m` | Robustness analysis under controlled redundancy injection |
+| `experiment5.2.m` | Robustness analysis under feature corruption |
+| `experiment6.m` | Controlled analysis of redundancy and dependence structures |
 
 These scripts cover the main empirical evaluations of AH-CWEC,
 including metric selection, configuration sensitivity, comparative
