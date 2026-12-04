@@ -44,8 +44,6 @@ The supporting functions include:
 
 | Script | Description |
 | --- | --- |
-| main_numerical.m | Numerical example and theoretical verification |
-| main_Progressive_Redundancy_Removal_Analysis.m | Progressive redundancy removal analysis |
 | experiment1.m | Ablation study |
 | experiment2.m | Cluster-number sensitivity analysis |
 | experiment2_soybean_diagnosis.m | Diagnostic analysis of the Soybean dataset |
