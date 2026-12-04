@@ -6,6 +6,12 @@ This repository contains the MATLAB implementation, benchmark datasets,
 and experimental scripts for reproducing the main empirical evaluations
 of AH-CWEC.
 
+## 0. Important Instructions Before Running the Experiments
+
+Before running any experiment, please ensure that the corresponding
+MATLAB scripts, supporting functions, and required dataset files
+are placed in the same working directory.
+
 ## 1. Overview
 
 AH-CWEC is a redundancy-aware evidence compression framework for
